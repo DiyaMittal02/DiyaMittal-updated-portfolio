@@ -1,76 +1,91 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Phone, Linkedin, Github, Send, Terminal, Loader2, CheckCircle2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { Mail, Phone, Linkedin, Github, Send, Terminal } from 'lucide-react';
 import emailjs from '@emailjs/browser';
 import { personalInfo } from '../data';
 
-// REPLACE THESE WITH YOUR ACTUAL EMAILJS KEYS
-// Sign up at https://www.emailjs.com/
-const EMAILJS_SERVICE_ID = "service_32y1d0b";
-const EMAILJS_TEMPLATE_ID = "template_mr7vant";
-const EMAILJS_PUBLIC_KEY = "0y1is7tj_Cx65D-eA";
+// EmailJS credentials (replace if needed)
+const EMAILJS_SERVICE_ID = 'service_32y1d0b';
+const EMAILJS_TEMPLATE_ID = 'template_mr7vant';
+const EMAILJS_PUBLIC_KEY = '0y1is7tj_Cx65D-eA';
 
 const Contact = () => {
+    // ---------- form state ----------
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
     const [message, setMessage] = useState('');
-    const [email, setEmail] = useState(''); // Added email state
-    const [name, setName] = useState('');   // Added name state
     const [chatHistory, setChatHistory] = useState([
         { type: 'system', text: 'Secure connection established.' },
-        { type: 'bot', text: `Hello! I'm ${personalInfo.name}'s AI assistant. How can I help you connect today?` }
+        {
+            type: 'bot',
+            text: `Hello! I'm ${personalInfo.name}'s AI assistant. How can I help you connect today?`,
+        },
     ]);
     const [isTyping, setIsTyping] = useState(false);
     const chatEndRef = useRef(null);
 
+    // ---------- scroll helper ----------
     const scrollToBottom = () => {
-        chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     };
 
+    // only scroll when a new user message appears (skip the two initial messages)
     useEffect(() => {
-        scrollToBottom();
+        if (chatHistory.length > 2) {
+            scrollToBottom();
+        }
     }, [chatHistory]);
 
+    // ---------- send handler ----------
     const handleSend = async (e) => {
         e.preventDefault();
         if (!message.trim()) return;
+        const userMsg = message.trim();
 
-        const userMsg = message;
+        // add user message to chat UI
+        setChatHistory((prev) => [...prev, { type: 'user', text: userMsg }]);
         setMessage('');
-        setChatHistory(prev => [...prev, { type: 'user', text: userMsg }]);
         setIsTyping(true);
 
-        // Prepare template parameters
         const templateParams = {
-            from_name: name || "Anonymous User",
-            from_email: email || "No email provided",
+            from_name: name || 'Anonymous User',
+            from_email: email || 'No email provided',
             message: userMsg,
             to_name: personalInfo.name,
         };
 
         try {
-            // Send email using EmailJS
-            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, templateParams, EMAILJS_PUBLIC_KEY);
-
-            // Simulate delay for effect (remove this if you want instant feedback, but keep it for the "typing" feel)
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
+            await emailjs.send(
+                EMAILJS_SERVICE_ID,
+                EMAILJS_TEMPLATE_ID,
+                templateParams,
+                EMAILJS_PUBLIC_KEY
+            );
+            // optional typing delay for UI effect
+            await new Promise((resolve) => setTimeout(resolve, 1500));
             setIsTyping(false);
-            setChatHistory(prev => [...prev, {
-                type: 'bot',
-                text: "Message received! I've encrypted your transmission and forwarded it to Diya's primary inbox. She'll get back to you shortly."
-            }]);
-        } catch (error) {
-            console.error('FAILED...', error);
+            setChatHistory((prev) => [
+                ...prev,
+                {
+                    type: 'bot',
+                    text:
+                        "Message received! I've encrypted your transmission and forwarded it to Diya's primary inbox. She'll get back to you shortly.",
+                },
+            ]);
+        } catch (err) {
+            console.error('EmailJS error →', err);
             setIsTyping(false);
-            setChatHistory(prev => [...prev, {
-                type: 'system',
-                text: "ERROR: Transmission failed. Please check your network or try again later."
-            }]);
+            setChatHistory((prev) => [
+                ...prev,
+                { type: 'system', text: 'ERROR: Transmission failed. Please try again later.' },
+            ]);
         }
     };
 
     return (
         <section id="contact" className="py-20 relative z-10">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                {/* Header */}
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -78,12 +93,14 @@ const Contact = () => {
                     transition={{ duration: 0.5 }}
                     className="text-center mb-16"
                 >
-                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 font-sans">Direct Uplink</h2>
+                    <h2 className="text-3xl md:text-4xl font-bold text-white mb-4 font-sans">
+                        Direct Uplink
+                    </h2>
                     <div className="w-20 h-1 bg-primary mx-auto rounded-full shadow-[0_0_10px_rgba(255,75,31,0.5)]"></div>
                 </motion.div>
 
+                {/* Two‑column layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 max-w-6xl mx-auto">
-
                     {/* Contact Info Cards */}
                     <motion.div
                         initial={{ opacity: 0, x: -50 }}
@@ -97,19 +114,36 @@ const Contact = () => {
                                 <Terminal className="text-primary" /> Transmission Channels
                             </h3>
                             <div className="space-y-4">
-                                <a href={`mailto:${personalInfo.contact.email}`} className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5">
+                                {/* Email */}
+                                <a
+                                    href={`mailto:${personalInfo.contact.email}`}
+                                    className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5"
+                                >
                                     <Mail className="text-primary" />
                                     <span>{personalInfo.contact.email}</span>
                                 </a>
+                                {/* Phone */}
                                 <div className="flex items-center gap-4 text-gray-400 p-3 rounded-lg hover:bg-white/5">
                                     <Phone className="text-primary" />
                                     <span>{personalInfo.contact.phone}</span>
                                 </div>
-                                <a href={personalInfo.contact.linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5">
+                                {/* LinkedIn */}
+                                <a
+                                    href={personalInfo.contact.linkedin}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5"
+                                >
                                     <Linkedin className="text-primary" />
                                     <span>LinkedIn Profile</span>
                                 </a>
-                                <a href={personalInfo.contact.github} target="_blank" rel="noopener noreferrer" className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5">
+                                {/* GitHub */}
+                                <a
+                                    href={personalInfo.contact.github}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-center gap-4 text-gray-400 hover:text-white transition-colors p-3 rounded-lg hover:bg-white/5"
+                                >
                                     <Github className="text-primary" />
                                     <span>GitHub Repositories</span>
                                 </a>
@@ -117,7 +151,7 @@ const Contact = () => {
                         </div>
                     </motion.div>
 
-                    {/* Real-time Chat Interface */}
+                    {/* Real‑time Chat Interface */}
                     <motion.div
                         initial={{ opacity: 0, x: 50 }}
                         whileInView={{ opacity: 1, x: 0 }}
@@ -125,7 +159,7 @@ const Contact = () => {
                         transition={{ duration: 0.5 }}
                         className="h-[500px] glass-panel rounded-xl border border-white/10 flex flex-col overflow-hidden relative"
                     >
-                        {/* Chat Header */}
+                        {/* Header */}
                         <div className="p-4 border-b border-white/10 bg-black/20 flex items-center justify-between">
                             <div className="flex items-center gap-3">
                                 <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
@@ -134,7 +168,7 @@ const Contact = () => {
                             <Terminal size={16} className="text-gray-500" />
                         </div>
 
-                        {/* Chat Messages */}
+                        {/* Messages */}
                         <div className="flex-1 p-4 overflow-y-auto space-y-4 scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent">
                             {chatHistory.map((msg, i) => (
                                 <motion.div
@@ -143,12 +177,14 @@ const Contact = () => {
                                     animate={{ opacity: 1, y: 0 }}
                                     className={`flex ${msg.type === 'user' ? 'justify-end' : 'justify-start'}`}
                                 >
-                                    <div className={`max-w-[80%] p-3 rounded-lg text-sm font-sans ${msg.type === 'user'
-                                        ? 'bg-primary text-white rounded-br-none'
-                                        : msg.type === 'system'
-                                            ? 'bg-transparent text-green-500 font-mono text-xs w-full text-center border border-green-500/20'
-                                            : 'bg-white/10 text-gray-200 rounded-bl-none'
-                                        }`}>
+                                    <div
+                                        className={`max-w-[80%] p-3 rounded-lg text-sm font-sans ${msg.type === 'user'
+                                                ? 'bg-primary text-white rounded-br-none'
+                                                : msg.type === 'system'
+                                                    ? 'bg-transparent text-green-500 font-mono text-xs w-full text-center border border-green-500/20'
+                                                    : 'bg-white/10 text-gray-200 rounded-bl-none'
+                                            }`}
+                                    >
                                         {msg.text}
                                     </div>
                                 </motion.div>
@@ -165,10 +201,27 @@ const Contact = () => {
                             <div ref={chatEndRef} />
                         </div>
 
-                        {/* Input Area */}
-                        {/* Instruction for user */}
-                        <p className="text-gray-400 mb-2">Please include your **name**, **email**, and a brief **message**. This will be sent directly to Diya's inbox.</p>
+                        {/* Instruction */}
+                        <p className="text-gray-400 mb-2 px-4">
+                            Please include your <strong>name</strong>, <strong>email</strong>, and a brief <strong>message</strong>. This will be sent directly to Diya's inbox.
+                        </p>
+
+                        {/* Input form */}
                         <form onSubmit={handleSend} className="p-4 border-t border-white/10 bg-black/20 flex gap-2">
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="Your name"
+                                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary transition-colors font-sans"
+                            />
+                            <input
+                                type="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="your@email.com"
+                                className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-primary transition-colors font-sans"
+                            />
                             <input
                                 type="text"
                                 value={message}
@@ -185,7 +238,6 @@ const Contact = () => {
                             </button>
                         </form>
                     </motion.div>
-
                 </div>
             </div>
         </section>
